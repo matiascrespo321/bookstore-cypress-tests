@@ -1,0 +1,1 @@
+// Comandos globales de soporte
