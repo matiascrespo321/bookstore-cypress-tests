@@ -1,76 +1,60 @@
-describe('Casos de prueba de APIs', () => {
+import envUrls from '../fixtures/url.json';
+import users from '../fixtures/user.json';
 
-    it('API | Comprar carrito exitosamente', () => {
+describe('Casos de prueba de API', () => {
 
+    it('TC-01 | Obtener catálogo de libros (API)', () => {
+        cy.request('GET', `${envUrls.api}/Book`).then((response) => {
+            expect(response.status).to.eq(200);
+            expect(response.body).to.be.an('array');
+
+            //si hay al menos 1 libro, ya es correcto. Después verifica que ese libro tenga título e ID
+            expect(response.body.length).to.be.greaterThan(0);
+            expect(response.body[0]).to.have.property('bookId');
+            expect(response.body[0]).to.have.property('title');
+        });
+    });
+
+    it('TC-02 | Obtener libro individual por ID válido (API)', () => {
+        //hardcodeado porque sé que es válido. Otra solución sería GET lista de libros
+        //y de esa lista agarrar cualquier libro.
+
+        const validBookId = 2;
+        cy.request('GET', `${envUrls.api}/Book/${validBookId}`).then((response) => {
+            expect(response.status).to.eq(200);
+            expect(response.body).to.be.an('object');
+            expect(response.body).to.have.property('bookId', validBookId);
+            expect(response.body).to.have.property('title');
+        });
+    });
+
+    it('TC-03 | Obtener libro con ID inexistente (API)', () => {
+        cy.request({
+            method: 'GET',
+            //de nuevo, hardcodeado porque sé que no existe.
+            url: `${envUrls.api}/Book/99999`,
+            failOnStatusCode: false
+        }).then((response) => {
+            expect(response.status).to.eq(404);
+        });
+    });
+
+    it('TC-04 | Autenticación con credenciales válidas (API)', () => {
+        cy.loginByApi(envUrls.api, users.username, users.password);
+        //ver ../support/commands.js 'loginByApi'
+    });
+
+    it('TC-05 | Autenticación con credenciales inválidas (API)', () => {
         cy.request({
             method: 'POST',
-            url: 'https://app.bookdbqa.online/api/CheckOut/1058',
-            failOnStatusCode: false, // importante para que cypress no falle automaticamente ante un error 400 o 500
-            headers: {
-                accept: 'application/json',
-                'content-type': 'application/json',
-                authorization: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiQXV0byIsInN1YiI6IlVzZXIiLCJqdGkiOiI4NjcxZWY4Zi1hYTBkLTRjYTQtYTBlNC1jY2VlN2U1MjQ5YzMiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJVc2VyIiwidXNlcklkIjoiMTA1OCIsImV4cCI6MTc3OTM5ODU3MSwiaXNzIjoiaHR0cHM6Ly9sb2NhbGhvc3Q6NDQzNjQvIiwiYXVkIjoiaHR0cHM6Ly9sb2NhbGhvc3Q6NDQzNjQvIn0.PivrnMJZmkgZieyg5jgiy5wj54T58SvSo-aSw8NZd2E',
-            },
-            body:
-            {
-                "orderDetails": [
-                    {
-                        "book": {
-                            "bookId": 3,
-                            "title": "Harry Potter and the Prisoner of Azkaban",
-                            "author": "JKR",
-                            "category": "Romance",
-                            "price": 213,
-                            "coverFileName": "c63ade52-3f90-41fa-980a-1136b6ad2128HP3.jpg"
-                        },
-                        "quantity": 1
-                    }
-                ],
-                "cartTotal": 213
+            url: `${envUrls.api}/Login`,
+            failOnStatusCode: false,
+            body: {
+                username: users.username,
+                password: "WrongPassword123!"
             }
         }).then((response) => {
-      expect(response.status).to.eq(200)})
-      
-    })
-
-    it('API | Error al comprar carrito sin token', () => {
-
-        cy.request({
-            method: 'POST',
-            url: 'https://app.bookdbqa.online/api/CheckOut/1058',
-            failOnStatusCode: false, // importante para que cypress no falle automaticamente ante un error 400 o 500
-            headers: {
-                accept: 'application/json',
-                'content-type': 'application/json',
-                authorization: '',
-            },
-            body:
-            {
-                "orderDetails": [
-                    {
-                        "book": {
-                            "bookId": 3,
-                            "title": "Harry Potter and the Prisoner of Azkaban",
-                            "author": "JKR",
-                            "category": "Romance",
-                            "price": 213,
-                            "coverFileName": "c63ade52-3f90-41fa-980a-1136b6ad2128HP3.jpg"
-                        },
-                        "quantity": 1
-                    }
-                ],
-                "cartTotal": 213
-            }
-        }).then((response) => {
-      expect(response.status).to.eq(401)})
-
-    })
-
-    it.skip('Titulo caso de prueba API 2 | Nombre Alumno', () => {
-    })
-
-    it.skip('Titulo caso de prueba API 3 | Nombre Alumno', () => {
-    })
-
-
-})
+            expect(response.status).to.eq(401);
+        });
+    });
+});
